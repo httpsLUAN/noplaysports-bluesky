@@ -1,0 +1,65 @@
+name: Postar no Bluesky (NO PLAY! sports)
+
+# Disparado pelo NUTIN a cada rodada de notícia (workflow_dispatch).
+# Repositório público = minutos do GitHub Actions grátis, sem teto mensal.
+# Segredos necessários (Settings > Secrets and variables > Actions):
+#   BSKYU (usuário), BSKYS (senha de aplicativo)
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Título da notícia (vai no card)"
+        required: true
+        type: string
+      text:
+        description: "Texto do post (até 300 caracteres com o link)"
+        required: false
+        type: string
+        default: ""
+      link:
+        description: "Link da matéria original"
+        required: false
+        type: string
+        default: ""
+      photo_url:
+        description: "URL da foto da notícia (para o card)"
+        required: false
+        type: string
+        default: ""
+      category:
+        description: "Categoria do card"
+        required: false
+        type: string
+        default: "Notícia"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bluesky-post
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar Pillow e fonte
+        run: |
+          pip install --quiet Pillow
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core >/dev/null || true
+      - name: Postar no Bluesky
+        env:
+          BSKY_HANDLE: ${{ secrets.BSKYU }}
+          BSKY_APP_PASSWORD: ${{ secrets.BSKYS }}
+          POST_TITLE: ${{ inputs.title }}
+          POST_TEXT: ${{ inputs.text }}
+          POST_LINK: ${{ inputs.link }}
+          POST_PHOTO_URL: ${{ inputs.photo_url }}
+          POST_CATEGORY: ${{ inputs.category }}
+        run: python3 post_bluesky.py
